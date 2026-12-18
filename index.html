@@ -97,7 +97,7 @@
       <input type="tel" id="phoneNumber" class="input" placeholder="923001234567" pattern="[0-9]+" required>
       <i class="fas fa-phone input-icon"></i>
     </div>
-    <div class="hint"><i class="fas fa-lightbulb"></i> Include country code (e.g., 92 for Pakistan)</div>
+    <div class="hint"><i class="fas fa-lightbulb"></i> Enter your number with country code (e.g. 923001234567 or 14155552671)</div>
   </div>
   <button type="submit" class="btn btn-generate" id="generateBtn" disabled><i class="fas fa-key"></i> Generate Pair Code</button>
   <div class="loading" id="loading"><div class="spinner"></div><p class="loading-text">Generating your pair code...</p></div>
@@ -209,7 +209,7 @@ document.addEventListener('visibilitychange', () => {
 function showServerSelection(){serverInfo.style.display='none';serverSelection.style.display='block';serverSelection.classList.add('show');generateBtn.disabled=true;renderServers();}
 function hideServerSelection(){serverInfo.style.display='flex';serverSelection.style.display='none';serverSelection.classList.remove('show')}
 function showToast(msg,err=false){toast.querySelector('i').className=err?'fas fa-exclamation-circle':'fas fa-check-circle';toast.querySelector('span').textContent=msg;toast.className=`toast ${err?'error':''} show`;setTimeout(()=>toast.classList.remove('show'),3000)}
-function validatePhone(n){const c=n.replace(/[^\d]/g,'');return c.length>=10&&c.length<=15}
+function validatePhone(n){let c=n.replace(/[^\d]/g,'');if(c.startsWith('00'))c=c.slice(2);return !c.startsWith('0')&&c.length>=10&&c.length<=15}
 function showError(m){codeBox.className='code-box has-error';codeBox.innerHTML=`<div class="error-value"><i class="fas fa-exclamation-circle"></i><span>${escapeHtml(m)}</span></div>`;copyBtn.style.display='none'}
 function showCode(c){currentCode=c;codeBox.className='code-box has-code';codeBox.innerHTML=`<div class="code-value"><i class="fas fa-check-circle"></i><span>${escapeHtml(c)}</span></div>`;copyBtn.style.display='flex'}
 function resetCodeBox(){codeBox.className='code-box';codeBox.innerHTML='<div class="code-placeholder">Your pairing code will appear here</div>';copyBtn.style.display='none';currentCode=null}
@@ -217,11 +217,13 @@ function resetCodeBox(){codeBox.className='code-box';codeBox.innerHTML='<div cla
 async function generatePairCode(e){
   e.preventDefault();
   if(!selectedServer){showError('Please select a server first');showToast('Click on "Select Server" to choose a server',true);showServerSelection();return}
-  const number=phoneInput.value.trim();
-  if(!number||!validatePhone(number)){showError('Please enter a valid phone number');showToast('Invalid phone number format',true);return}
+  let number=phoneInput.value.replace(/[^\d]/g,'');
+  if(number.startsWith('00'))number=number.slice(2);
+  if(number.startsWith('0')){showError('Enter your number with country code, without the starting 0. Example: 923001234567');showToast('Country code missing',true);return}
+  if(!number||!validatePhone(number)){showError('Please enter a valid number with country code. Example: 923001234567');showToast('Invalid phone number format',true);return}
   generateBtn.style.display='none';loading.style.display='block';resetCodeBox();
   try{
-    const r=await axios.get('api/proxy',{params:{server:selectedServer,action:'code',number:number.replace(/[^\d]/g,'')},timeout:20000});
+    const r=await axios.get('api/proxy',{params:{server:selectedServer,action:'code',number:number},timeout:20000});
     if(r.data&&r.data.code){
       showCode(r.data.code);
       showToast('Pair code generated successfully!');
