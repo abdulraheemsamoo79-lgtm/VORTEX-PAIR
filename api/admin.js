@@ -1,14 +1,13 @@
-// ABDULRAHEEM MD pairing portal — admin API (Vercel serverless port of admin.php).
+// ABDULRAHEEM MD pairing portal — admin API.
 //
 // Works like the original: the username/password come from the
 // portal config (lib/config.js, the config.php equivalent) and a
 // signed httpOnly cookie keeps the session. Server changes are
-// saved to the portal's live storage (Vercel KV — the writable
-// equivalent of the data/servers.json file on PHP hosting).
+// saved to the owner's MongoDB (MONGODB_URI env on Vercel).
 
 const crypto = require('crypto');
 const config = require('../lib/config');
-const { loadServersLive, saveServersLive, kvConfigured, cleanUrl, safeServerUrl } = require('../lib/store');
+const { loadServersLive, saveServersLive, storageConfigured, cleanUrl, safeServerUrl } = require('../lib/store');
 
 function sendJson(res, code, obj, extraHeaders) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...(extraHeaders || {}) });
@@ -26,7 +25,11 @@ function parseCookies(req) {
   });
   return out;
 }
+function adminConfigured() {
+  return !!(config.ADMIN_USER && config.ADMIN_PASS);
+}
 function isAuthed(req) {
+  if (!adminConfigured()) return false;
   const c = parseCookies(req).vtx_admin || '';
   const expected = authToken();
   try {
@@ -54,12 +57,16 @@ module.exports = async (req, res) => {
   if (action === 'me') {
     return sendJson(res, 200, {
       loggedIn: isAuthed(req),
-      storage: kvConfigured(),
+      adminConfigured: adminConfigured(),
+      storage: storageConfigured(),
       servers: isAuthed(req) ? await loadServersLive() : undefined
     });
   }
 
   if (action === 'login') {
+    if (!adminConfigured()) {
+      return sendJson(res, 503, { error: 'Admin setup is incomplete. Set ADMIN_USER and ADMIN_PASS in Vercel Environment Variables, then redeploy.' });
+    }
     const u = String(body.username || '');
     const p = String(body.password || '');
     if (!safeEq(u, config.ADMIN_USER) || !safeEq(p, config.ADMIN_PASS)) {
@@ -75,7 +82,7 @@ module.exports = async (req, res) => {
 
   if (action === 'save' || action === 'delete') {
     if (!isAuthed(req)) return sendJson(res, 401, { error: 'Not logged in.' });
-    if (!kvConfigured()) return sendJson(res, 503, { error: 'Server storage is not configured.' });
+    if (!storageConfigured()) return sendJson(res, 503, { error: 'Setup incomplete: add MONGODB_URI in Vercel Environment Variables, then redeploy. Changes cannot be saved yet.' });
     try {
       const servers = await loadServersLive();
       if (action === 'save') {
