@@ -1,29 +1,36 @@
 # ABDULRAHEEM MD — Pairing Portal
 
-VEXORA wale portal system ki tarah ka central pairing portal:
+Central pairing portal:
 
-- **Pair page (`index.html`)** — servers ki list, har server ke live users + limit,
-  server chun kar number dalne par pairing code (code bot server par banta hai,
-  portal sirf proxy karta hai: `/api/proxy` → bot ka `/active` + `/api/code`).
-- **Admin panel (`/admin`)** — login ke baad servers add / edit / delete
-  (naam, Railway URL, user limit). Login `ADMIN_USER` / `ADMIN_PASS`
-  Vercel env vars se ata hai; session ek signed httpOnly cookie mein rehta hai.
+- **Pair page (`index.html`)** — server list, live users + limit per server,
+  enter a WhatsApp number with country code to get a pairing code
+  (the code is created by the bot server; the portal only proxies:
+  `/api/proxy` → bot `/active` + `/api/code`).
+- **Admin panel (`/admin`)** — add / edit / delete servers
+  (name, bot URL, user limit). The user limit lives only here in the
+  portal, not in the bot code.
+
+## Storage
+
+The server list is stored in the owner's MongoDB
+(collection `portal_servers`), connected through the `MONGODB_URI`
+environment variable. Until it is set, the portal reads the bundled
+`data/servers.json` and admin saves return a clear setup error.
 
 ## Deploy (Vercel)
 
-1. Is repo ko Vercel par import karo.
-2. Project → Storage → **KV (Upstash)** store bana kar project se connect karo
-   (admin panel se servers save karne ke liye zaroori hai — is ke baghair
-   list sirf `data/servers.json` wali rehti hai).
-3. Project → Settings → Environment Variables:
-   - `ADMIN_USER` — admin ka username
-   - `ADMIN_PASS` — admin ka password
-4. Deploy. Phir `/admin` par login karke SERVER 01 ka URL apne
-   Railway bot wale domain se badal do.
+1. Import this repo on Vercel.
+2. Project → Settings → Environment Variables:
+   - `MONGODB_URI` — MongoDB connection link (same database as the bot)
+   - `ADMIN_USER` — admin username
+   - `ADMIN_PASS` — admin password
+3. Redeploy, then log in at `/admin` and set the server URL + limit.
+
+No secret is stored in this repo.
 
 ## Bot side
 
-Har bot server (VORTEX-MD repo) ye endpoints deta hai:
+Each bot server exposes:
 
-- `GET /active` → `{ active, count, limit, server, serverId }`
+- `GET /active` → `{ active, count, server, serverId }`
 - `GET /api/code?number=<number>` → `{ success, code }`
