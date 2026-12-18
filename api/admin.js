@@ -1,4 +1,4 @@
-// VORTEX MD pairing portal — admin API (Vercel serverless port of admin.php).
+// ABDULRAHEEM MD pairing portal — admin API (Vercel serverless port of admin.php).
 //
 // Works like the original: the username/password come from the
 // portal config (lib/config.js, the config.php equivalent) and a

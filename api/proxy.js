@@ -1,4 +1,4 @@
-// VORTEX MD pairing portal — proxy (Vercel serverless port of api/proxy.php).
+// ABDULRAHEEM MD pairing portal — proxy (Vercel serverless port of api/proxy.php).
 // GET /api/proxy?server=<id>&action=active
 // GET /api/proxy?server=<id>&action=code&number=<number>
 //
@@ -23,7 +23,7 @@ async function requestJson(url, timeoutMs) {
     const r = await fetch(url, {
       signal: ctrl.signal,
       redirect: 'follow',
-      headers: { Accept: 'application/json', 'User-Agent': 'VORTEX-Pairing-Portal/1.0' }
+      headers: { Accept: 'application/json', 'User-Agent': 'ABDULRAHEEM-Pairing-Portal/1.0' }
     });
     clearTimeout(t);
     const body = await r.text();
