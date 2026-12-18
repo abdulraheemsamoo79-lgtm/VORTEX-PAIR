@@ -1,0 +1,12 @@
+{
+  "name": "abdulraheem-md-pair",
+  "version": "1.1.0",
+  "private": true,
+  "description": "ABDULRAHEEM MD pairing portal",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "mongodb": "7.10.1"
+  }
+}
