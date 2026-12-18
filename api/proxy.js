@@ -1,4 +1,4 @@
-// ABDULRAHEEM MD pairing portal — proxy (Vercel serverless port of api/proxy.php).
+// ABDULRAHEEM MD pairing portal — proxy.
 // GET /api/proxy?server=<id>&action=active
 // GET /api/proxy?server=<id>&action=code&number=<number>
 //
@@ -102,9 +102,13 @@ module.exports = async (req, res) => {
   }
 
   if (action === 'code') {
-    const number = String(searchParams.get('number') || '').replace(/\D+/g, '');
+    let number = String(searchParams.get('number') || '').replace(/\D+/g, '');
+    if (number.startsWith('00')) number = number.slice(2);
+    if (number.startsWith('0')) {
+      return sendJson(res, 422, { error: 'Enter your number with country code, without the starting 0. Example: 923001234567' });
+    }
     if (number.length < 10 || number.length > 15) {
-      return sendJson(res, 422, { error: 'Invalid phone number' });
+      return sendJson(res, 422, { error: 'Invalid phone number. Enter it with country code. Example: 923001234567' });
     }
     // Enforce the configured limit before generating a new code.
     for (const target of ACTIVE_PATHS(base, serverId)) {
