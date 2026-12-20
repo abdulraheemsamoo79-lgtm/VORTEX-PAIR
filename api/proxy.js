@@ -16,14 +16,22 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-async function requestJson(url, timeoutMs) {
+async function requestJson(url, timeoutMs, postBody) {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    const headers = { Accept: 'application/json', 'User-Agent': 'ABDULRAHEEM-Pairing-Portal/1.0' };
+    if (postBody) {
+      headers['Content-Type'] = 'application/json';
+      // PAIR_SECRET dono taraf set ho to bot sirf portal ki request manega.
+      if (process.env.PAIR_SECRET) headers['x-pair-secret'] = process.env.PAIR_SECRET;
+    }
     const r = await fetch(url, {
+      method: postBody ? 'POST' : 'GET',
+      body: postBody ? JSON.stringify(postBody) : undefined,
       signal: ctrl.signal,
       redirect: 'follow',
-      headers: { Accept: 'application/json', 'User-Agent': 'ABDULRAHEEM-Pairing-Portal/1.0' }
+      headers
     });
     clearTimeout(t);
     const body = await r.text();
@@ -124,8 +132,8 @@ module.exports = async (req, res) => {
         break;
       }
     }
-    const target = `${base}/api/code?number=${encodeURIComponent(number)}`;
-    const { body, errno, status } = await requestJson(target, 45000);
+    const target = `${base}/api/code`;
+    const { body, errno, status } = await requestJson(target, 45000, { number });
     if (errno || body === false) return sendJson(res, 502, { error: 'Target server is unreachable' });
     let data = null;
     try { data = JSON.parse(body); } catch (_) {}
