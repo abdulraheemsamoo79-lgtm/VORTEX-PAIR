@@ -223,7 +223,7 @@ async function generatePairCode(e){
   if(!number||!validatePhone(number)){showError('Please enter a valid full number with country code, without + and without the starting 0. Examples: 971501234567 (UAE), 923001234567 (Pakistan), 14155552671 (USA)');showToast('Invalid phone number format',true);return}
   generateBtn.style.display='none';loading.style.display='block';resetCodeBox();
   try{
-    const r=await axios.get('api/proxy',{params:{server:selectedServer,action:'code',number:number},timeout:20000});
+    const r=await axios.get('api/proxy',{params:{server:selectedServer,action:'code',number:number},timeout:65000});
     if(r.data&&r.data.code){
       showCode(r.data.code);
       showToast('Pair code generated successfully!');
