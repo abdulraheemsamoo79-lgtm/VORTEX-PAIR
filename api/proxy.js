@@ -113,10 +113,10 @@ module.exports = async (req, res) => {
     let number = String(searchParams.get('number') || '').replace(/\D+/g, '');
     if (number.startsWith('00')) number = number.slice(2);
     if (number.startsWith('0')) {
-      return sendJson(res, 422, { error: 'Enter your number with country code, without the starting 0. Example: 923001234567' });
+      return sendJson(res, 422, { error: 'Enter your full number with country code, without + and without the starting 0. Examples: 971501234567 (UAE), 923001234567 (Pakistan)' });
     }
-    if (number.length < 10 || number.length > 15) {
-      return sendJson(res, 422, { error: 'Invalid phone number. Enter it with country code. Example: 923001234567' });
+    if (number.length < 8 || number.length > 15) {
+      return sendJson(res, 422, { error: 'Invalid phone number. Enter your full number with country code, without + and without the starting 0. Examples: 971501234567 (UAE), 923001234567 (Pakistan), 14155552671 (USA)' });
     }
     // Enforce the configured limit before generating a new code.
     for (const target of ACTIVE_PATHS(base, serverId)) {
