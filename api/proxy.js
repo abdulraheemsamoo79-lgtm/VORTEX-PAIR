@@ -16,7 +16,7 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-async function requestJson(url, timeoutMs, postBody) {
+async function requestJson(url, timeoutMs, postBody, clientIp) {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -25,6 +25,10 @@ async function requestJson(url, timeoutMs, postBody) {
       headers['Content-Type'] = 'application/json';
       // PAIR_SECRET dono taraf set ho to bot sirf portal ki request manega.
       if (process.env.PAIR_SECRET) headers['x-pair-secret'] = process.env.PAIR_SECRET;
+      // Asal user IP aage bhejo, warna bot par saare portal users ek
+      // hi Vercel IP se ate hain aur IP rate-limit sab ko band kar
+      // deti hai.
+      if (clientIp) headers['x-portal-client-ip'] = clientIp;
     }
     const r = await fetch(url, {
       method: postBody ? 'POST' : 'GET',
@@ -133,7 +137,8 @@ module.exports = async (req, res) => {
       }
     }
     const target = `${base}/api/code`;
-    const { body, errno, status } = await requestJson(target, 45000, { number });
+    const clientIp = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const { body, errno, status } = await requestJson(target, 58000, { number }, clientIp);
     if (errno || body === false) return sendJson(res, 502, { error: 'Target server is unreachable' });
     let data = null;
     try { data = JSON.parse(body); } catch (_) {}
